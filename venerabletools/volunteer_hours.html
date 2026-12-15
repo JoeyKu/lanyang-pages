@@ -413,10 +413,10 @@
           使用說明：
         </h3>
         <ul>
-          <li><strong>檔案格式</strong>：支援佛光卡系統匯出之 <code>.xls</code>（HTML 表格格式）以及標準 <code>.xlsx</code> / <code>.xls</code> 檔案，可一次上傳多個檔案合併統計。</li>
-          <li><strong>必要欄位</strong>：時數總表須包含<strong>「佛光卡號」</strong>、<strong>「信徒姓名」</strong>與<strong>「當日時數」</strong>欄位（以「佛光卡號＋信徒姓名」區分同名同姓者；未簽退導致時數空白計為 0 小時）。</li>
-          <li><strong>姓名分會對應表（選填）</strong>：若上傳對應表（須包含<strong>「信徒姓名」</strong>與<strong>「分會」</strong>欄位；若有<strong>「組別」</strong>欄位則只看組別為「<strong>佛光卡</strong>」的資料），僅在查到唯一分會（一筆或多筆分會相同）時填入分會；若查無資料、多筆分會不同或未上傳對應表，分會欄留空白。</li>
-          <li><strong>匯出結果</strong>：自動排除總時數為 0 者，並依總時數由大到小排序，提供網頁預覽與下載 <strong>「佛光卡總時數.xlsx」</strong>。</li>
+          <li><strong>檔案格式</strong>：支援佛光卡系統匯出之 <code>.xls</code> 及標準 <code>.xlsx</code> 檔案，可一次上傳多個時數總表合併計算。</li>
+          <li><strong>必要欄位</strong>：時數總表須包含<strong>「佛光卡號」</strong>、<strong>「信徒姓名」</strong>與<strong>「當日時數」</strong>（以卡號區分同名同姓；未簽退空白者計為 0 小時）。</li>
+          <li><strong>佛光卡分會對應表（選填）</strong>：上傳含<strong>「佛光卡號」</strong>與<strong>「分會」</strong>的 Excel 檔，系統會依卡號自動帶入對應的分會名稱。</li>
+          <li><strong>統計與匯出</strong>：自動排除總時數為 0 的紀錄，依總時數由大到小排序，提供網頁預覽與下載<strong>「佛光卡總時數.xlsx」</strong>。</li>
         </ul>
       </div>
 
@@ -429,12 +429,12 @@
       </div>
       <div class="file-list" id="file-list"></div>
 
-      <div class="upload-label">2. 姓名分會對應表 <span class="badge-optional">選填</span></div>
+      <div class="upload-label">2. 佛光卡分會對應表 <span class="badge-optional">選填</span></div>
       <div class="drop-zone compact" id="mapping-drop-zone">
         <input type="file" accept=".xls,.xlsx" id="mapping-file-input" onchange="setMappingFile(this.files)">
         <div class="dz-icon">📋</div>
-        <div class="dz-label">點擊選擇或拖曳姓名分會對應表</div>
-        <div class="dz-hint">支援 .xls / .xlsx 檔案（須含「信徒姓名」、「分會」欄位）</div>
+        <div class="dz-label">點擊選擇或拖曳佛光卡分會對應表</div>
+        <div class="dz-hint">支援 .xls / .xlsx 檔案（須含「佛光卡號」、「分會」欄位）</div>
       </div>
       <div class="file-list" id="mapping-file-list"></div>
       <div id="status"></div>
@@ -599,51 +599,44 @@ async function buildBranchMap(file) {
   const rows = isHtmlContent(buffer) ? parseHtmlTable(buffer) : parseExcelBuffer(buffer);
 
   let headerIdx = -1;
-  let nameColIdx = -1;
+  let cardColIdx = -1;
   let branchColIdx = -1;
-  let groupColIdx = -1;
 
   for (let r = 0; r < Math.min(10, rows.length); r++) {
     const row = rows[r].map(c => String(c ?? '').trim());
-    const nIdx = row.indexOf('信徒姓名');
+    const cIdx = row.indexOf('佛光卡號');
     const bIdx = row.indexOf('分會');
-    if (nIdx !== -1 && bIdx !== -1) {
+    if (cIdx !== -1 && bIdx !== -1) {
       headerIdx = r;
-      nameColIdx = nIdx;
+      cardColIdx = cIdx;
       branchColIdx = bIdx;
-      groupColIdx = row.indexOf('組別');
       break;
     }
   }
 
   if (headerIdx === -1) {
-    throw new Error(`對應表「${file.name}」找不到「信徒姓名」或「分會」欄位`);
+    throw new Error(`對應表「${file.name}」找不到「佛光卡號」或「分會」欄位`);
   }
 
-  const nameToBranches = new Map();
+  const cardToBranches = new Map();
   for (let r = headerIdx + 1; r < rows.length; r++) {
     const row = rows[r];
-    if (groupColIdx !== -1) {
-      const group = String(row[groupColIdx] ?? '').trim();
-      if (group !== '佛光卡') continue;
-    }
-
-    const name = String(row[nameColIdx] ?? '').trim();
+    const card = String(row[cardColIdx] ?? '').trim();
     const branch = String(row[branchColIdx] ?? '').trim();
-    if (!name || !branch) continue;
+    if (!card || !branch) continue;
 
-    if (!nameToBranches.has(name)) {
-      nameToBranches.set(name, new Set());
+    if (!cardToBranches.has(card)) {
+      cardToBranches.set(card, new Set());
     }
-    nameToBranches.get(name).add(branch);
+    cardToBranches.get(card).add(branch);
   }
 
-  return nameToBranches;
+  return cardToBranches;
 }
 
-function resolveBranch(nameToBranches, name) {
-  if (!nameToBranches) return '';
-  const branches = nameToBranches.get(name);
+function resolveBranch(cardToBranches, card) {
+  if (!cardToBranches || !card) return '';
+  const branches = cardToBranches.get(card);
   if (!branches || branches.size !== 1) return '';
   return branches.values().next().value;
 }
@@ -715,7 +708,7 @@ async function processFiles() {
       .map(item => ({
         card: item.card,
         name: item.name,
-        branch: resolveBranch(branchMap, item.name),
+        branch: resolveBranch(branchMap, item.card),
         hours: Math.round(item.hours * 100) / 100
       }))
       .filter(item => item.hours > 0)

@@ -380,7 +380,7 @@
         </h3>
         <ul>
           <li><strong>檔案格式</strong>：支援佛光卡系統匯出之 <code>.xls</code>（HTML 表格格式）以及標準 <code>.xlsx</code> / <code>.xls</code> 檔案，可一次上傳多個檔案合併統計。</li>
-          <li><strong>必要欄位</strong>：表頭須包含<strong>「信徒姓名」</strong>與<strong>「當日時數」</strong>欄位（若紀錄未簽退導致時數空白，將計為 0 小時）。</li>
+          <li><strong>必要欄位</strong>：表頭須包含<strong>「佛光卡號」</strong>、<strong>「信徒姓名」</strong>與<strong>「當日時數」</strong>欄位（以「佛光卡號＋信徒姓名」區分同名同姓者；若紀錄未簽退導致時數空白，將計為 0 小時）。</li>
           <li><strong>匯出結果</strong>：自動排除總時數為 0 者，依總時數由大到小排序，提供網頁預覽與下載 <strong>「佛光卡總時數.xlsx」</strong>。</li>
         </ul>
       </div>
@@ -522,15 +522,18 @@ async function processFiles() {
       const rows = isHtmlContent(buffer) ? parseHtmlTable(buffer) : parseExcelBuffer(buffer);
 
       let headerIdx = -1;
+      let cardColIdx = -1;
       let nameColIdx = -1;
       let hoursColIdx = -1;
 
       for (let r = 0; r < Math.min(10, rows.length); r++) {
         const row = rows[r].map(c => String(c ?? '').trim());
+        const cIdx = row.indexOf('佛光卡號');
         const nIdx = row.indexOf('信徒姓名');
         const hIdx = row.indexOf('當日時數');
         if (nIdx !== -1 && hIdx !== -1) {
           headerIdx = r;
+          cardColIdx = cIdx;
           nameColIdx = nIdx;
           hoursColIdx = hIdx;
           break;
@@ -543,6 +546,7 @@ async function processFiles() {
 
       for (let r = headerIdx + 1; r < rows.length; r++) {
         const row = rows[r];
+        const card = cardColIdx !== -1 ? String(row[cardColIdx] ?? '').trim() : '';
         const name = String(row[nameColIdx] ?? '').trim();
         if (!name) continue;
 
@@ -550,18 +554,22 @@ async function processFiles() {
         const parsed = rawHours === '' ? 0 : parseFloat(rawHours);
         const hours = Number.isNaN(parsed) ? 0 : parsed;
 
-        totals.set(name, (totals.get(name) || 0) + hours);
+        const key = `${card}\u0000${name}`;
+        const prev = totals.get(key) || { card, name, hours: 0 };
+        prev.hours += hours;
+        totals.set(key, prev);
         totalRecords++;
       }
     }
 
-    finalStats = Array.from(totals.entries())
-      .map(([name, hours]) => ({
-        name,
-        hours: Math.round(hours * 100) / 100
+    finalStats = Array.from(totals.values())
+      .map(item => ({
+        card: item.card,
+        name: item.name,
+        hours: Math.round(item.hours * 100) / 100
       }))
       .filter(item => item.hours > 0)
-      .sort((a, b) => (b.hours - a.hours) || a.name.localeCompare(b.name, 'zh-Hant'));
+      .sort((a, b) => (b.hours - a.hours) || a.name.localeCompare(b.name, 'zh-Hant') || a.card.localeCompare(b.card));
 
     statusDiv.textContent = `統計完成！共處理 ${totalRecords.toLocaleString()} 筆紀錄。`;
     statusDiv.style.color = 'green';
@@ -597,6 +605,7 @@ function renderTable() {
   const rowsHtml = finalStats.map((item, index) => `
     <tr>
       <td>${index + 1}</td>
+      <td>${escapeHtml(item.card)}</td>
       <td>${escapeHtml(item.name)}</td>
       <td><strong>${item.hours}</strong></td>
     </tr>
@@ -607,8 +616,9 @@ function renderTable() {
       <thead>
         <tr>
           <th style="width: 80px;">排序</th>
+          <th style="width: 150px;">佛光卡號</th>
           <th>信徒姓名</th>
-          <th style="width: 160px;">總時數</th>
+          <th style="width: 150px;">總時數</th>
         </tr>
       </thead>
       <tbody>
@@ -624,9 +634,9 @@ function renderTable() {
 function downloadXLSX() {
   if (finalStats.length === 0) return;
 
-  const sheetData = [['信徒姓名', '總時數']];
+  const sheetData = [['佛光卡號', '信徒姓名', '總時數']];
   for (const item of finalStats) {
-    sheetData.push([item.name, item.hours]);
+    sheetData.push([item.card, item.name, item.hours]);
   }
 
   const ws = XLSX.utils.aoa_to_sheet(sheetData);
@@ -669,7 +679,7 @@ function downloadXLSX() {
   };
 
   for (let r = 0; r < totalRows; r++) {
-    for (let c = 0; c < 2; c++) {
+    for (let c = 0; c < 3; c++) {
       const cellRef = String.fromCharCode(65 + c) + (r + 1);
       if (!ws[cellRef]) continue;
       if (r === 0) {
@@ -681,8 +691,9 @@ function downloadXLSX() {
   }
 
   ws['!cols'] = [
-    { wch: 20 },
-    { wch: 15 }
+    { wch: 16 },
+    { wch: 18 },
+    { wch: 14 }
   ];
 
   const wb = XLSX.utils.book_new();

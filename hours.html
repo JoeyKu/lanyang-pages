@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>佛光卡義工時數查詢</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&family=Noto+Sans+TC:wght@300;400;500;600&display=swap');
+
+  :root {
+    --primary: #a87a4f;
+    --primary-mid: #d4a373;
+    --primary-pale: #e8dcc4;
+    --bg-light: #fdfaf3;
+    --bg-white: #ffffff;
+    --text-dark: #3d2c1b;
+    --text-secondary: #6b4f35;
+    --border: #d4b896;
+    --red: #c0392b;
+    --shadow: rgba(168, 122, 79, .14);
+    --radius: 16px;
+    --transition: all 0.2s ease;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: 'Noto Sans TC', sans-serif;
+    background: var(--bg-light);
+    color: var(--text-dark);
+    min-height: 100vh;
+    padding: 36px 20px 60px;
+  }
+
+  main {
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+
+  .header h1 {
+    font-family: 'Noto Serif TC', serif;
+    font-size: 36px;
+    color: var(--primary);
+    margin-bottom: 6px;
+  }
+
+  .header p {
+    color: var(--text-secondary);
+    font-size: 15px;
+  }
+
+  .card {
+    background: var(--bg-white);
+    border-radius: var(--radius);
+    padding: 24px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+    border: 1px solid rgba(168, 122, 79, 0.14);
+    margin-bottom: 20px;
+  }
+
+  .controls-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr auto;
+    gap: 12px;
+    align-items: end;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .field label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+
+  .field input,
+  .field select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 14px;
+    font-family: 'Noto Sans TC', sans-serif;
+    color: var(--text-dark);
+    background: #fff;
+    outline: none;
+    transition: var(--transition);
+  }
+
+  .field input:focus,
+  .field select:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(168, 122, 79, 0.12);
+  }
+
+  .btn {
+    padding: 10px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg-light);
+    color: var(--primary);
+    font-size: 14px;
+    font-weight: 600;
+    font-family: 'Noto Sans TC', sans-serif;
+    cursor: pointer;
+    transition: var(--transition);
+    white-space: nowrap;
+  }
+
+  .btn:hover {
+    background: var(--primary-pale);
+  }
+
+  .btn-primary {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+
+  .btn-primary:hover {
+    background: var(--primary-mid);
+    border-color: var(--primary-mid);
+  }
+
+  .toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .stats-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .stat-pill {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 14px;
+    color: var(--text-secondary);
+  }
+
+  .stat-pill strong {
+    color: var(--primary);
+    font-size: 16px;
+    margin: 0 3px;
+  }
+
+  .status-banner {
+    text-align: center;
+    padding: 16px;
+    border-radius: 12px;
+    background: #faf3e8;
+    color: var(--text-secondary);
+    margin-bottom: 18px;
+    font-size: 15px;
+  }
+
+  .status-banner.error {
+    background: #fdecea;
+    color: var(--red);
+  }
+
+  .file-fallback {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .file-fallback input[type="file"] {
+    display: none;
+  }
+
+  .table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 4px 20px var(--shadow);
+    border: 1px solid var(--border);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+
+  thead tr {
+    background: var(--primary);
+    color: #fff;
+  }
+
+  thead th {
+    padding: 12px 10px;
+    text-align: center;
+    white-space: nowrap;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+    border-right: 1px solid rgba(255, 255, 255, 0.18);
+  }
+
+  thead th:last-child {
+    border-right: none;
+  }
+
+  thead th:hover {
+    background: #966a42;
+  }
+
+  thead th .sort-ind {
+    margin-left: 4px;
+    font-size: 11px;
+    opacity: 0.85;
+  }
+
+  tbody tr:nth-child(odd) {
+    background: #fff;
+  }
+
+  tbody tr:nth-child(even) {
+    background: var(--bg-light);
+  }
+
+  tbody tr:hover {
+    background: var(--primary-pale);
+  }
+
+  tbody td {
+    padding: 10px 10px;
+    text-align: center;
+    border-top: 1px solid #efe4d2;
+    white-space: nowrap;
+  }
+
+  .empty-row td {
+    padding: 36px 16px;
+    color: #888;
+    font-size: 15px;
+  }
+
+  .pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    margin-top: 18px;
+    font-size: 14px;
+    color: var(--text-secondary);
+  }
+
+  .pagination button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  @media (max-width: 900px) {
+    .controls-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .controls-grid {
+      grid-template-columns: 1fr;
+    }
+    .header h1 {
+      font-size: 28px;
+    }
+  }
+</style>
+</head>
+<body>
+  <main>
+    <div class="header">
+      <h1>佛光卡義工時數查詢</h1>
+      <p>即時搜尋與篩選 hours.xls 紀錄明細</p>
+    </div>
+
+    <div id="status-banner" class="status-banner">
+      正在讀取 <code>hours.xls</code>，請稍候...
+    </div>
+
+    <div class="card">
+      <div class="controls-grid">
+        <div class="field">
+          <label for="search-input">關鍵字搜尋（姓名 / 佛光卡號 / 信徒編號 / 專長）</label>
+          <input type="text" id="search-input" placeholder="輸入姓名、卡號或專長關鍵字..." oninput="applyFilters()">
+        </div>
+        <div class="field">
+          <label for="category-select">專長類別(第一層)</label>
+          <select id="category-select" onchange="applyFilters()">
+            <option value="">全部類別</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="date-from">起始日期</label>
+          <input type="date" id="date-from" onchange="applyFilters()">
+        </div>
+        <div class="field">
+          <label for="date-to">結束日期</label>
+          <input type="date" id="date-to" onchange="applyFilters()">
+        </div>
+        <div class="field">
+          <button class="btn" onclick="resetFilters()">清除條件</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="stats-row" id="stats-row">
+        <div class="stat-pill">符合紀錄<strong>0</strong>筆</div>
+        <div class="stat-pill">人數<strong>0</strong>人</div>
+        <div class="stat-pill">合計時數<strong>0</strong>小時</div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <label class="btn" style="display:inline-flex; align-items:center;">
+          切換本機檔案
+          <input type="file" accept=".xls,.html,.htm" style="display:none;" onchange="loadLocalFile(this.files[0])">
+        </label>
+        <button class="btn btn-primary" onclick="exportCSV()">匯出查詢結果 (.csv)</button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr id="table-head"></tr>
+        </thead>
+        <tbody id="table-body">
+          <tr class="empty-row"><td colspan="10">載入資料中...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pagination" id="pagination"></div>
+  </main>
+
+<script>
+const PAGE_SIZE = 100;
+let headers = [];
+let allRows = [];
+let filteredRows = [];
+let currentPage = 1;
+let sortCol = -1;
+let sortAsc = true;
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function parseHtmlTable(htmlText) {
+  const doc = new DOMParser().parseFromString(htmlText, 'text/html');
+  const trs = doc.querySelectorAll('table tr');
+  const parsed = [];
+  for (const tr of trs) {
+    const cells = tr.querySelectorAll('th, td');
+    if (cells.length === 0) continue;
+    const row = [];
+    for (const cell of cells) {
+      row.push(cell.textContent.trim());
+    }
+    parsed.push(row);
+  }
+  return parsed;
+}
+
+function initData(parsedRows, sourceName) {
+  if (parsedRows.length < 2) {
+    throw new Error('檔案中找不到有效的表格資料');
+  }
+
+  headers = parsedRows[0];
+  allRows = parsedRows.slice(1).map(r => {
+    const norm = headers.map((_, idx) => r[idx] ?? '');
+    return {
+      cells: norm,
+      searchText: norm.join(' ').toLowerCase(),
+      dateKey: (norm[5] || '').slice(0, 10).replace(/\//g, '-')
+    };
+  });
+
+  // Populate category filter (專長類別(第一層))
+  const catIdx = headers.indexOf('專長類別(第一層)');
+  const catSelect = document.getElementById('category-select');
+  catSelect.innerHTML = '<option value="">全部類別</option>';
+  if (catIdx !== -1) {
+    const cats = Array.from(new Set(allRows.map(r => r.cells[catIdx]).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'zh-Hant'));
+    for (const c of cats) {
+      const opt = document.createElement('option');
+      opt.value = c;
+      opt.textContent = c;
+      catSelect.appendChild(opt);
+    }
+  }
+
+  renderHeader();
+  applyFilters();
+
+  const banner = document.getElementById('status-banner');
+  banner.className = 'status-banner';
+  banner.innerHTML = `已載入 <strong>${escapeHtml(sourceName)}</strong>，共 <strong>${allRows.length.toLocaleString()}</strong> 筆義工時數紀錄。`;
+}
+
+async function loadDefaultFile() {
+  const banner = document.getElementById('status-banner');
+  try {
+    const resp = await fetch('hours.xls');
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const htmlText = await resp.text();
+    const parsed = parseHtmlTable(htmlText);
+    initData(parsed, 'hours.xls');
+  } catch (err) {
+    console.error(err);
+    banner.className = 'status-banner error';
+    banner.innerHTML = `
+      無法自動讀取 <code>hours.xls</code>（${escapeHtml(err.message)}）。若為直接開啟本機 HTML 檔案，請透過 Web Server 開啟或手動選擇檔案：
+      <div class="file-fallback">
+        <label class="btn btn-primary" style="cursor:pointer;">
+          選擇 hours.xls 檔案
+          <input type="file" accept=".xls,.html,.htm" onchange="loadLocalFile(this.files[0])">
+        </label>
+      </div>
+    `;
+    document.getElementById('table-body').innerHTML = '<tr class="empty-row"><td colspan="10">尚未載入資料</td></tr>';
+  }
+}
+
+async function loadLocalFile(file) {
+  if (!file) return;
+  const banner = document.getElementById('status-banner');
+  banner.className = 'status-banner';
+  banner.textContent = `正在讀取 ${file.name}...`;
+  try {
+    const text = await file.text();
+    const parsed = parseHtmlTable(text);
+    initData(parsed, file.name);
+  } catch (err) {
+    banner.className = 'status-banner error';
+    banner.textContent = `讀取失敗：${err.message}`;
+  }
+}
+
+function renderHeader() {
+  const tr = document.getElementById('table-head');
+  tr.innerHTML = headers.map((h, idx) => {
+    const ind = sortCol === idx ? (sortAsc ? '▲' : '▼') : '';
+    return `<th onclick="toggleSort(${idx})">${escapeHtml(h)}<span class="sort-ind">${ind}</span></th>`;
+  }).join('');
+}
+
+function toggleSort(colIdx) {
+  if (sortCol === colIdx) {
+    sortAsc = !sortAsc;
+  } else {
+    sortCol = colIdx;
+    sortAsc = true;
+  }
+  sortRows();
+  renderHeader();
+  currentPage = 1;
+  renderTable();
+}
+
+function sortRows() {
+  if (sortCol === -1) return;
+  const hrsIdx = headers.indexOf('當日時數');
+  filteredRows.sort((a, b) => {
+    const va = a.cells[sortCol] ?? '';
+    const vb = b.cells[sortCol] ?? '';
+    let cmp = 0;
+    if (sortCol === hrsIdx) {
+      const na = parseFloat(va) || 0;
+      const nb = parseFloat(vb) || 0;
+      cmp = na - nb;
+    } else {
+      cmp = va.localeCompare(vb, 'zh-Hant');
+    }
+    return sortAsc ? cmp : -cmp;
+  });
+}
+
+function applyFilters() {
+  const kw = document.getElementById('search-input').value.trim().toLowerCase();
+  const terms = kw ? kw.split(/\s+/) : [];
+  const cat = document.getElementById('category-select').value;
+  const dateFrom = document.getElementById('date-from').value;
+  const dateTo = document.getElementById('date-to').value;
+  const catIdx = headers.indexOf('專長類別(第一層)');
+
+  filteredRows = allRows.filter(row => {
+    if (terms.length > 0 && !terms.every(t => row.searchText.includes(t))) {
+      return false;
+    }
+    if (cat && catIdx !== -1 && row.cells[catIdx] !== cat) {
+      return false;
+    }
+    if (dateFrom && row.dateKey && row.dateKey < dateFrom) {
+      return false;
+    }
+    if (dateTo && row.dateKey && row.dateKey > dateTo) {
+      return false;
+    }
+    return true;
+  });
+
+  if (sortCol !== -1) {
+    sortRows();
+  }
+
+  currentPage = 1;
+  renderStats();
+  renderTable();
+}
+
+function resetFilters() {
+  document.getElementById('search-input').value = '';
+  document.getElementById('category-select').value = '';
+  document.getElementById('date-from').value = '';
+  document.getElementById('date-to').value = '';
+  sortCol = -1;
+  sortAsc = true;
+  renderHeader();
+  applyFilters();
+}
+
+function renderStats() {
+  const cardIdx = headers.indexOf('佛光卡號');
+  const nameIdx = headers.indexOf('信徒姓名');
+  const hrsIdx = headers.indexOf('當日時數');
+
+  const people = new Set();
+  let totalHours = 0;
+
+  for (const row of filteredRows) {
+    const card = cardIdx !== -1 ? row.cells[cardIdx] : '';
+    const name = nameIdx !== -1 ? row.cells[nameIdx] : '';
+    if (name || card) people.add(`${card}\u0000${name}`);
+    if (hrsIdx !== -1) {
+      const h = parseFloat(row.cells[hrsIdx]);
+      if (!Number.isNaN(h)) totalHours += h;
+    }
+  }
+
+  totalHours = Math.round(totalHours * 100) / 100;
+
+  document.getElementById('stats-row').innerHTML = `
+    <div class="stat-pill">符合紀錄<strong>${filteredRows.length.toLocaleString()}</strong>筆</div>
+    <div class="stat-pill">人數<strong>${people.size.toLocaleString()}</strong>人</div>
+    <div class="stat-pill">合計時數<strong>${totalHours.toLocaleString()}</strong>小時</div>
+  `;
+}
+
+function renderTable() {
+  const tbody = document.getElementById('table-body');
+  const pagination = document.getElementById('pagination');
+
+  if (filteredRows.length === 0) {
+    tbody.innerHTML = `<tr class="empty-row"><td colspan="${Math.max(headers.length, 1)}">找不到符合條件的紀錄</td></tr>`;
+    pagination.innerHTML = '';
+    return;
+  }
+
+  const totalPages = Math.ceil(filteredRows.length / PAGE_SIZE);
+  if (currentPage > totalPages) currentPage = totalPages;
+  const start = (currentPage - 1) * PAGE_SIZE;
+  const slice = filteredRows.slice(start, start + PAGE_SIZE);
+
+  tbody.innerHTML = slice.map(row => `
+    <tr>${row.cells.map(c => `<td>${escapeHtml(c)}</td>`).join('')}</tr>
+  `).join('');
+
+  pagination.innerHTML = `
+    <button class="btn" onclick="goPage(${currentPage - 1})" ${currentPage <= 1 ? 'disabled' : ''}>上一頁</button>
+    <span>第 <strong>${currentPage}</strong> / ${totalPages} 頁（顯示第 ${start + 1}–${start + slice.length} 筆）</span>
+    <button class="btn" onclick="goPage(${currentPage + 1})" ${currentPage >= totalPages ? 'disabled' : ''}>下一頁</button>
+  `;
+}
+
+function goPage(page) {
+  currentPage = page;
+  renderTable();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function exportCSV() {
+  if (filteredRows.length === 0) return;
+  const csvEscape = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const lines = [headers.map(csvEscape).join(',')];
+  for (const row of filteredRows) {
+    lines.push(row.cells.map(csvEscape).join(','));
+  }
+  const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = '佛光卡義工時數查詢結果.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+loadDefaultFile();
+</script>
+</body>
+</html>

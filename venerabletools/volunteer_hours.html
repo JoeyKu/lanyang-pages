@@ -164,6 +164,40 @@
     margin-top: 6px;
   }
 
+  .drop-zone.compact {
+    padding: 28px 20px;
+    margin-bottom: 14px;
+    background: #fffdf9;
+  }
+
+  .drop-zone.compact .dz-icon {
+    font-size: 32px;
+    margin-bottom: 8px;
+  }
+
+  .drop-zone.compact .dz-label {
+    font-size: 16px;
+  }
+
+  .upload-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .badge-optional {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--primary);
+    background: var(--primary-pale);
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+
   .file-list {
     display: flex;
     flex-wrap: wrap;
@@ -380,11 +414,13 @@
         </h3>
         <ul>
           <li><strong>檔案格式</strong>：支援佛光卡系統匯出之 <code>.xls</code>（HTML 表格格式）以及標準 <code>.xlsx</code> / <code>.xls</code> 檔案，可一次上傳多個檔案合併統計。</li>
-          <li><strong>必要欄位</strong>：表頭須包含<strong>「佛光卡號」</strong>、<strong>「信徒姓名」</strong>與<strong>「當日時數」</strong>欄位（以「佛光卡號＋信徒姓名」區分同名同姓者；若紀錄未簽退導致時數空白，將計為 0 小時）。</li>
-          <li><strong>匯出結果</strong>：自動排除總時數為 0 者，依總時數由大到小排序，提供網頁預覽與下載 <strong>「佛光卡總時數.xlsx」</strong>。</li>
+          <li><strong>必要欄位</strong>：時數總表須包含<strong>「佛光卡號」</strong>、<strong>「信徒姓名」</strong>與<strong>「當日時數」</strong>欄位（以「佛光卡號＋信徒姓名」區分同名同姓者；未簽退導致時數空白計為 0 小時）。</li>
+          <li><strong>姓名分會對應表（選填）</strong>：若上傳對應表（須包含<strong>「信徒姓名」</strong>與<strong>「分會」</strong>欄位；若有<strong>「組別」</strong>欄位則只看組別為「<strong>佛光卡</strong>」的資料），僅在查到唯一分會（一筆或多筆分會相同）時填入分會；若查無資料、多筆分會不同或未上傳對應表，分會欄留空白。</li>
+          <li><strong>匯出結果</strong>：自動排除總時數為 0 者，並依總時數由大到小排序，提供網頁預覽與下載 <strong>「佛光卡總時數.xlsx」</strong>。</li>
         </ul>
       </div>
 
+      <div class="upload-label">1. 佛光卡義工時數總表</div>
       <div class="drop-zone" id="drop-zone">
         <input type="file" accept=".xls,.xlsx" multiple id="file-input" onchange="addFiles(this.files)">
         <div class="dz-icon">📂</div>
@@ -392,6 +428,15 @@
         <div class="dz-hint">支援 .xls / .xlsx 檔案（可同時上傳多個檔案合併）</div>
       </div>
       <div class="file-list" id="file-list"></div>
+
+      <div class="upload-label">2. 姓名分會對應表 <span class="badge-optional">選填</span></div>
+      <div class="drop-zone compact" id="mapping-drop-zone">
+        <input type="file" accept=".xls,.xlsx" id="mapping-file-input" onchange="setMappingFile(this.files)">
+        <div class="dz-icon">📋</div>
+        <div class="dz-label">點擊選擇或拖曳姓名分會對應表</div>
+        <div class="dz-hint">支援 .xls / .xlsx 檔案（須含「信徒姓名」、「分會」欄位）</div>
+      </div>
+      <div class="file-list" id="mapping-file-list"></div>
       <div id="status"></div>
       <button class="btn-process" id="btn-process" disabled onclick="processFiles()">▶ 開始統計總時數</button>
     </div>
@@ -414,7 +459,8 @@
 //  State
 // ─────────────────────────────────────────────
 let files = [];
-let finalStats = []; // Array of { name, hours }
+let mappingFile = null;
+let finalStats = []; // Array of { card, name, branch, hours }
 
 // ─────────────────────────────────────────────
 //  Drag-drop & File Handling
@@ -468,6 +514,54 @@ function renderFileList() {
   document.getElementById('status').textContent = '';
 }
 
+const mdz = document.getElementById('mapping-drop-zone');
+mdz.addEventListener('dragover', e => {
+  e.preventDefault();
+  mdz.classList.add('over');
+});
+mdz.addEventListener('dragleave', () => mdz.classList.remove('over'));
+mdz.addEventListener('drop', e => {
+  e.preventDefault();
+  mdz.classList.remove('over');
+  setMappingFile(e.dataTransfer.files);
+});
+
+function setMappingFile(newFiles) {
+  for (const f of newFiles) {
+    if (/\.(xlsx?|xls)$/i.test(f.name)) {
+      mappingFile = f;
+      break;
+    }
+  }
+  renderMappingFile();
+  document.getElementById('mapping-file-input').value = '';
+}
+
+function clearMappingFile() {
+  mappingFile = null;
+  renderMappingFile();
+}
+
+function renderMappingFile() {
+  const listEl = document.getElementById('mapping-file-list');
+  listEl.innerHTML = '';
+  if (mappingFile) {
+    const chip = document.createElement('div');
+    chip.className = 'chip';
+    const nameSpan = document.createElement('span');
+    nameSpan.textContent = mappingFile.name;
+    const removeBtn = document.createElement('button');
+    removeBtn.className = 'remove';
+    removeBtn.title = '移除';
+    removeBtn.textContent = '✕';
+    removeBtn.onclick = clearMappingFile;
+    chip.appendChild(nameSpan);
+    chip.appendChild(removeBtn);
+    listEl.appendChild(chip);
+  }
+  document.getElementById('status').textContent = '';
+}
+
 // ─────────────────────────────────────────────
 //  File Parsing (HTML-based .xls & Binary Excel)
 // ─────────────────────────────────────────────
@@ -500,6 +594,60 @@ function parseExcelBuffer(buffer) {
   return XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
 }
 
+async function buildBranchMap(file) {
+  const buffer = await file.arrayBuffer();
+  const rows = isHtmlContent(buffer) ? parseHtmlTable(buffer) : parseExcelBuffer(buffer);
+
+  let headerIdx = -1;
+  let nameColIdx = -1;
+  let branchColIdx = -1;
+  let groupColIdx = -1;
+
+  for (let r = 0; r < Math.min(10, rows.length); r++) {
+    const row = rows[r].map(c => String(c ?? '').trim());
+    const nIdx = row.indexOf('信徒姓名');
+    const bIdx = row.indexOf('分會');
+    if (nIdx !== -1 && bIdx !== -1) {
+      headerIdx = r;
+      nameColIdx = nIdx;
+      branchColIdx = bIdx;
+      groupColIdx = row.indexOf('組別');
+      break;
+    }
+  }
+
+  if (headerIdx === -1) {
+    throw new Error(`對應表「${file.name}」找不到「信徒姓名」或「分會」欄位`);
+  }
+
+  const nameToBranches = new Map();
+  for (let r = headerIdx + 1; r < rows.length; r++) {
+    const row = rows[r];
+    if (groupColIdx !== -1) {
+      const group = String(row[groupColIdx] ?? '').trim();
+      if (group !== '佛光卡') continue;
+    }
+
+    const name = String(row[nameColIdx] ?? '').trim();
+    const branch = String(row[branchColIdx] ?? '').trim();
+    if (!name || !branch) continue;
+
+    if (!nameToBranches.has(name)) {
+      nameToBranches.set(name, new Set());
+    }
+    nameToBranches.get(name).add(branch);
+  }
+
+  return nameToBranches;
+}
+
+function resolveBranch(nameToBranches, name) {
+  if (!nameToBranches) return '';
+  const branches = nameToBranches.get(name);
+  if (!branches || branches.size !== 1) return '';
+  return branches.values().next().value;
+}
+
 // ─────────────────────────────────────────────
 //  Process Files & Aggregate Hours
 // ─────────────────────────────────────────────
@@ -514,6 +662,7 @@ async function processFiles() {
   await new Promise(r => setTimeout(r, 30));
 
   try {
+    const branchMap = mappingFile ? await buildBranchMap(mappingFile) : null;
     const totals = new Map();
     let totalRecords = 0;
 
@@ -566,6 +715,7 @@ async function processFiles() {
       .map(item => ({
         card: item.card,
         name: item.name,
+        branch: resolveBranch(branchMap, item.name),
         hours: Math.round(item.hours * 100) / 100
       }))
       .filter(item => item.hours > 0)
@@ -607,6 +757,7 @@ function renderTable() {
       <td>${index + 1}</td>
       <td>${escapeHtml(item.card)}</td>
       <td>${escapeHtml(item.name)}</td>
+      <td>${escapeHtml(item.branch)}</td>
       <td><strong>${item.hours}</strong></td>
     </tr>
   `).join('');
@@ -615,10 +766,11 @@ function renderTable() {
     <table>
       <thead>
         <tr>
-          <th style="width: 80px;">排序</th>
-          <th style="width: 150px;">佛光卡號</th>
+          <th style="width: 70px;">排序</th>
+          <th style="width: 140px;">佛光卡號</th>
           <th>信徒姓名</th>
-          <th style="width: 150px;">總時數</th>
+          <th>分會</th>
+          <th style="width: 120px;">總時數</th>
         </tr>
       </thead>
       <tbody>
@@ -634,9 +786,9 @@ function renderTable() {
 function downloadXLSX() {
   if (finalStats.length === 0) return;
 
-  const sheetData = [['佛光卡號', '信徒姓名', '總時數']];
+  const sheetData = [['佛光卡號', '信徒姓名', '分會', '總時數']];
   for (const item of finalStats) {
-    sheetData.push([item.card, item.name, item.hours]);
+    sheetData.push([item.card, item.name, item.branch, item.hours]);
   }
 
   const ws = XLSX.utils.aoa_to_sheet(sheetData);
@@ -679,7 +831,7 @@ function downloadXLSX() {
   };
 
   for (let r = 0; r < totalRows; r++) {
-    for (let c = 0; c < 3; c++) {
+    for (let c = 0; c < 4; c++) {
       const cellRef = String.fromCharCode(65 + c) + (r + 1);
       if (!ws[cellRef]) continue;
       if (r === 0) {
@@ -691,6 +843,7 @@ function downloadXLSX() {
   }
 
   ws['!cols'] = [
+    { wch: 16 },
     { wch: 16 },
     { wch: 18 },
     { wch: 14 }

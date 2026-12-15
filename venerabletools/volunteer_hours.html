@@ -415,7 +415,7 @@
         <ul>
           <li><strong>檔案格式</strong>：支援佛光卡系統匯出之 <code>.xls</code> 及標準 <code>.xlsx</code> 檔案，可一次上傳多個時數總表合併計算。</li>
           <li><strong>必要欄位</strong>：時數總表須包含<strong>「佛光卡號」</strong>、<strong>「信徒姓名」</strong>與<strong>「當日時數」</strong>（以卡號區分同名同姓；未簽退空白者計為 0 小時）。</li>
-          <li><strong>佛光卡分會對應表（選填）</strong>：上傳含<strong>「佛光卡號」</strong>與<strong>「分會」</strong>的 Excel 檔，系統會依卡號自動帶入對應的分會名稱。</li>
+          <li><strong>佛光卡號分會對應表（選填）</strong>：上傳含<strong>「佛光卡號」</strong>與<strong>「分會」</strong>的 Excel 檔，系統會依卡號自動帶入對應的分會名稱。</li>
           <li><strong>統計與匯出</strong>：自動排除總時數為 0 的紀錄，依總時數由大到小排序，提供網頁預覽與下載<strong>「佛光卡總時數.xlsx」</strong>。</li>
         </ul>
       </div>
@@ -429,11 +429,11 @@
       </div>
       <div class="file-list" id="file-list"></div>
 
-      <div class="upload-label">2. 佛光卡分會對應表 <span class="badge-optional">選填</span></div>
+      <div class="upload-label">2. 佛光卡號分會對應表 <span class="badge-optional">選填</span></div>
       <div class="drop-zone compact" id="mapping-drop-zone">
         <input type="file" accept=".xls,.xlsx" id="mapping-file-input" onchange="setMappingFile(this.files)">
         <div class="dz-icon">📋</div>
-        <div class="dz-label">點擊選擇或拖曳佛光卡分會對應表</div>
+        <div class="dz-label">點擊選擇或拖曳佛光卡號分會對應表</div>
         <div class="dz-hint">支援 .xls / .xlsx 檔案（須含「佛光卡號」、「分會」欄位）</div>
       </div>
       <div class="file-list" id="mapping-file-list"></div>

@@ -54,9 +54,9 @@ async function initPyodide() {
         await updateStatus('正在載入 Pyodide 核心...', 10);
         pyodide = await loadPyodide();
         await updateStatus('正在安裝必要套件 (pandas, openpyxl, reportlab)...', 30);
-        await pyodide.loadPackage(['micropip']);
+        await pyodide.loadPackage(['micropip', 'pandas', 'pillow']);
         const micropip = pyodide.pyimport('micropip');
-        await micropip.install(['pandas', 'openpyxl', 'reportlab']);
+        await micropip.install(['openpyxl', 'reportlab<4.5']);
         await updateStatus('載入字體檔...', 70);
         const fontRes = await fetch('assets/fonts/arial_unicode.ttf');
         const fontData = await fontRes.arrayBuffer();
